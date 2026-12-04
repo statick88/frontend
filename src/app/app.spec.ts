@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 
 import { App } from './app';
+import { DistributionApiService } from './distribution-api.service';
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -8,7 +10,9 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-    }).compileComponents();
+    })
+      .overrideProvider(DistributionApiService, { useValue: { list: () => of([]) } })
+      .compileComponents();
 
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();

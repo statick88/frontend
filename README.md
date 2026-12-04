@@ -1,6 +1,16 @@
 # Frontend
 
-This is the Angular baseline for Proyecto Integrador. It renders the supply and distribution dashboard with approved-indicator display states (available, empty, incomplete, and unavailable origin). It does not yet connect to a backend API or calculate business metrics. Docker Compose supplies both local development and the same containerized checks used by CI.
+This is the Angular frontend for Proyecto Integrador. It renders approved-indicator display states (available, empty, incomplete, and unavailable origin) and distribution tracking backed by the approved relative API contract. It does not calculate business metrics. Docker Compose supplies both local development and the same containerized checks used by CI.
+
+## Distribution API
+
+Distribution tracking calls the same-origin relative paths under `/api/distributions`:
+
+- `POST /api/distributions` with `{ "orderId": "<UUID>" }`;
+- `GET /api/distributions`;
+- `PATCH /api/distributions/:id` with `{ "status": "in_transit" | "delivered" }`.
+
+The UI renders only the next forward state and distinguishes loading, empty results, rejected operations, missing distributions, and unavailable or malformed API responses. A development proxy or absolute backend origin is deliberately not configured: deployment must provide same-origin routing before live browser-to-backend use.
 
 ## Quick start from a fork
 
