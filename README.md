@@ -1,6 +1,6 @@
 # Frontend
 
-This is the minimal Angular baseline for Proyecto Integrador: it renders a neutral startup heading and has no inventory, order, login, API, or other business functionality yet. Docker Compose supplies both local development and the same containerized checks used by CI.
+This is the Angular baseline for Proyecto Integrador. It renders the supply and distribution dashboard with approved-indicator display states (available, empty, incomplete, and unavailable origin). It does not yet connect to a backend API or calculate business metrics. Docker Compose supplies both local development and the same containerized checks used by CI.
 
 ## Quick start from a fork
 
