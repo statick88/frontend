@@ -1,6 +1,6 @@
 # Frontend
 
-This is the Angular frontend for Proyecto Integrador. It renders approved-indicator display states (available, empty, incomplete, and unavailable origin) and distribution tracking backed by the approved relative API contract. It does not calculate business metrics. Docker Compose supplies both local development and the same containerized checks used by CI.
+This is the Angular frontend for Proyecto Integrador. It renders approved-indicator display states (available, empty, incomplete, and unavailable origin), supply-recommendation states, and distribution tracking backed by approved relative API contracts. It does not calculate business metrics or generate recommendations. Docker Compose supplies both local development and the same containerized checks used by CI.
 
 ## Distribution API
 
@@ -10,7 +10,13 @@ Distribution tracking calls the same-origin relative paths under `/api/distribut
 - `GET /api/distributions`;
 - `PATCH /api/distributions/:id` with `{ "status": "in_transit" | "delivered" }`.
 
-The UI renders only the next forward state and distinguishes loading, empty results, rejected operations, missing distributions, and unavailable or malformed API responses. A development proxy or absolute backend origin is deliberately not configured: deployment must provide same-origin routing before live browser-to-backend use.
+The UI renders only the next forward state and distinguishes loading, empty results, rejected operations, missing distributions, and unavailable or malformed API responses.
+
+## Recommendations API
+
+The recommendation view accepts an approved supply request from its parent workflow and sends it to the same-origin relative path `POST /api/recommendations`. It displays loading, valid `REVIEW` recommendations, an empty response, and unavailable or malformed responses. It validates the response before rendering it and never turns an invalid response into a recommendation.
+
+A development proxy or absolute backend origin is deliberately not configured: deployment must provide same-origin routing before live browser-to-backend use.
 
 ## Quick start from a fork
 
