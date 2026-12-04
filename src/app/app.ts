@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
+import { SupplyDashboardComponent } from './supply-dashboard.component';
+
 @Component({
   selector: 'app-root',
   standalone: true,
-  template: `
-    <main>
-      <h1>Proyecto Integrador</h1>
-    </main>
-  `,
+  imports: [SupplyDashboardComponent],
+  template: '<app-supply-dashboard />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {}

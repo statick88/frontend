@@ -14,9 +14,9 @@ describe('App', () => {
     fixture.detectChanges();
   });
 
-  it('renders the neutral startup heading', () => {
+  it('hosts the supply and distribution dashboard', () => {
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain(
-      'Proyecto Integrador',
+      'Supply and distribution dashboard',
     );
   });
 });
