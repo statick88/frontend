@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { App } from './app';
 import { routes } from './app.routes';
 import { DistributionApiService } from './distribution-api.service';
+import { ProductsApiService } from './products-api.service';
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -20,6 +21,7 @@ describe('App', () => {
       ],
     })
       .overrideProvider(DistributionApiService, { useValue: { list: () => of([]) } })
+      .overrideProvider(ProductsApiService, { useValue: { list: () => of([]) } })
       .compileComponents();
 
     fixture = TestBed.createComponent(App);
@@ -43,6 +45,7 @@ describe('App', () => {
     ['/dashboard', 'Supply and distribution dashboard', ['Supply recommendations', 'Distribution tracking']],
     ['/recommendations', 'Supply recommendations', ['Supply and distribution dashboard', 'Distribution tracking']],
     ['/distribution', 'Distribution tracking', ['Supply and distribution dashboard', 'Supply recommendations']],
+    ['/products', 'Products', ['Supply and distribution dashboard', 'Supply recommendations', 'Distribution tracking']],
   ])('renders only the %s public view and marks its link current', async (path, expectedContent, absentHeadings) => {
     await router.navigateByUrl(path);
     fixture.detectChanges();
@@ -61,6 +64,7 @@ describe('App', () => {
     ['/dashboard', 'Supply and distribution dashboard'],
     ['/recommendations', 'Supply recommendations'],
     ['/distribution', 'Distribution tracking'],
+    ['/products', 'Products'],
   ])('navigates to %s when its public link is clicked', async (path, expectedContent) => {
     (fixture.nativeElement.querySelector(`nav a[href="${path}"]`) as HTMLAnchorElement).click();
     await fixture.whenStable();
@@ -79,7 +83,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Page not found');
-    expect(fixture.nativeElement.querySelectorAll('nav a')).toHaveLength(3);
+    expect(fixture.nativeElement.querySelectorAll('nav a')).toHaveLength(4);
     expect(fixture.nativeElement.querySelectorAll('nav a[aria-current="page"]')).toHaveLength(0);
     expect(fixture.nativeElement.textContent).not.toContain('Supply and distribution dashboard');
     expect(fixture.nativeElement.textContent).not.toContain('Supply recommendations');
@@ -91,7 +95,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Page not found');
-    expect(fixture.nativeElement.querySelectorAll('nav a')).toHaveLength(3);
+    expect(fixture.nativeElement.querySelectorAll('nav a')).toHaveLength(4);
     expect(fixture.nativeElement.querySelectorAll('nav a[aria-current="page"]')).toHaveLength(0);
     expect(fixture.nativeElement.textContent).not.toContain('Supply and distribution dashboard');
     expect(fixture.nativeElement.textContent).not.toContain('Supply recommendations');

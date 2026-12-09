@@ -11,6 +11,7 @@ import { type IsActiveMatchOptions, RouterLink, RouterLinkActive, RouterOutlet }
         <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="publicLinkMatchOptions" ariaCurrentWhenActive="page">Dashboard</a>
         <a routerLink="/recommendations" routerLinkActive="active" [routerLinkActiveOptions]="publicLinkMatchOptions" ariaCurrentWhenActive="page">Recommendations</a>
         <a routerLink="/distribution" routerLinkActive="active" [routerLinkActiveOptions]="publicLinkMatchOptions" ariaCurrentWhenActive="page">Distribution</a>
+        <a routerLink="/products" routerLinkActive="active" [routerLinkActiveOptions]="publicLinkMatchOptions" ariaCurrentWhenActive="page">Products</a>
       </nav>
     </header>
     <router-outlet />
