@@ -15,13 +15,17 @@ export interface ApprovedIndicator {
   selector: 'app-supply-dashboard',
   standalone: true,
   template: `
-    <main aria-labelledby="dashboard-title">
+    <main aria-labelledby="dashboard-title" [attr.aria-busy]="loading() && !error()">
       <h1 id="dashboard-title">Supply and distribution dashboard</h1>
 
       @if (error()) {
         <section aria-live="assertive" role="alert">
           <h2>Indicator data is unavailable</h2>
           <p>{{ error() }}</p>
+        </section>
+      } @else if (loading()) {
+        <section role="status" aria-live="polite">
+          <h2>Loading approved indicators</h2>
         </section>
       } @else if (indicators().length === 0) {
         <section aria-live="polite">
@@ -71,4 +75,5 @@ export interface ApprovedIndicator {
 export class SupplyDashboardComponent {
   readonly indicators = input<readonly ApprovedIndicator[]>([]);
   readonly error = input<string | null>(null);
+  readonly loading = input(false);
 }
