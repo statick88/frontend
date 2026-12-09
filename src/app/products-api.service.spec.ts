@@ -29,16 +29,30 @@ describe('ProductsApiService', () => {
     expect(receivedName).toBe(product.name);
   });
 
-  it('updates only editable product fields through PATCH', () => {
+  it('updates a product name through PATCH without requiring a category', () => {
+    let receivedName: string | undefined;
+    service.update(product.id, { name: 'Updated product' }).subscribe((updated) => {
+      receivedName = updated.name;
+    });
+
+    const request = http.expectOne(`/api/products/${product.id}`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ name: 'Updated product' });
+    request.flush({ ...product, name: 'Updated product' });
+
+    expect(receivedName).toBe('Updated product');
+  });
+
+  it('updates a product category through PATCH without requiring a name', () => {
     let receivedCategory: string | undefined;
-    service.update(product.id, { name: 'Updated product', category: 'Updated category' }).subscribe((updated) => {
+    service.update(product.id, { category: 'Updated category' }).subscribe((updated) => {
       receivedCategory = updated.category;
     });
 
     const request = http.expectOne(`/api/products/${product.id}`);
     expect(request.request.method).toBe('PATCH');
-    expect(request.request.body).toEqual({ name: 'Updated product', category: 'Updated category' });
-    request.flush({ ...product, name: 'Updated product', category: 'Updated category' });
+    expect(request.request.body).toEqual({ category: 'Updated category' });
+    request.flush({ ...product, category: 'Updated category' });
 
     expect(receivedCategory).toBe('Updated category');
   });

@@ -8,10 +8,9 @@ export interface Product {
   readonly category: string;
 }
 
-export interface ProductUpdate {
-  readonly name: string;
-  readonly category: string;
-}
+export type ProductUpdate =
+  | { readonly name: string; readonly category?: string }
+  | { readonly name?: string; readonly category: string };
 
 export class ProductContractError extends Error {
   constructor(message: string) {
