@@ -16,6 +16,12 @@ Distribution tracking calls the same-origin relative paths under `/api/distribut
 
 The UI renders only the next forward state and distinguishes loading, empty results, rejected operations, missing distributions, and unavailable or malformed API responses.
 
+## Products API (adapter slice)
+
+This API-only slice provides a typed boundary for the approved same-origin product operations: `GET /api/products` returns `{ "products": Product[] }`, and `PATCH /api/products/:id` accepts only typed `{ "name", "category" }` updates. The adapter validates response shape, UUID identity, and required trimmed `name` (160 code points) and `category` (80 code points), while preserving HTTP rejection statuses for its caller.
+
+It deliberately includes no product UI, route, navigation, POST, delete, stock, or authentication behavior. The follow-up UI slice owns rendering and edit-state behavior; existing public routes remain unchanged.
+
 ## Recommendations API
 
 The recommendation view accepts an approved supply request from its parent workflow and sends it to the same-origin relative path `POST /api/recommendations`. It displays loading, valid `REVIEW` recommendations, an empty response, and unavailable or malformed responses. It validates the response before rendering it and never turns an invalid response into a recommendation.
