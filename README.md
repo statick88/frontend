@@ -48,19 +48,21 @@ You need Git, Docker Engine, and Docker Compose v2. Node, npm, and Python are no
    cd ../frontend-my-change
    ```
 
-3. Disable implicit `.env` loading and start development. This literal command is enough after cloning:
+3. Disable implicit `.env` loading and start development. Wait for the frontend service before treating it as ready:
 
    ```bash
    export COMPOSE_DISABLE_ENV_FILE=1
-   docker compose up -d --build
+   docker compose up -d --build --wait --wait-timeout 180 frontend
    ```
 
-4. Confirm readiness and open http://127.0.0.1:4200/:
+4. Confirm the ready service and open http://127.0.0.1:4200/:
 
    ```bash
    docker compose ps frontend
    docker compose logs --no-color --tail 80 frontend
    ```
+
+The health check only proves that Angular serves its app shell. This repository has no development proxy or configured backend origin, so it does not prove a browser-to-backend request or a frontend-to-AI flow.
 
 The development container runs `ng serve` with polling. Only `src/` and `public/` are read-only bind mounts, so saved source changes reload without rebuilding the image. Rebuild after changing dependencies or container/configuration files:
 
@@ -73,14 +75,16 @@ docker compose up -d --build
 Compose uses the directory basename as its default project name, so differently named worktrees are isolated. You can also set an explicit project name with `docker compose -p frontend-my-change ...`. To run worktrees at the same time, choose a free loopback port:
 
 ```bash
-FRONTEND_PORT=14200 docker compose -p frontend-my-change up -d --build
+COMPOSE_DISABLE_ENV_FILE=1 FRONTEND_PORT=14200 docker compose -p frontend-my-change up -d --build --wait --wait-timeout 180 frontend
 ```
 
 The container port remains `4200`; this example is available at http://127.0.0.1:14200/. Stop only the project you started:
 
 ```bash
-docker compose -p frontend-my-change down --remove-orphans
+COMPOSE_DISABLE_ENV_FILE=1 docker compose -p frontend-my-change down --remove-orphans
 ```
+
+Do not add `-v` or run Docker-wide prune commands. A project name and loopback port must be unique among concurrent worktrees.
 
 ## Products HTTP integration check
 
@@ -100,6 +104,24 @@ With the locked host dependencies installed, the equivalent command is `PRODUCTS
 
 The test rejects unset, non-loopback, credentialed or path-qualified origins. It uses real `fetch` and Angular `HttpClient`, reports POST/PATCH/GET statuses and the retained fixture UUID, and never deletes data. Use only a synthetic, task-owned database, not a shared or production backend. This API check does not validate browser UI flows.
 
+## Distribution HTTP integration check
+
+This opt-in check is also outside default `*.spec.ts` discovery. It needs a separately owned backend and PostgreSQL environment that exposes the documented distribution, order, and product endpoints on a free loopback port. With that environment running, use the existing check image:
+
+```bash
+docker build --target check --tag frontend-distribution-http-check .
+docker run --rm --network host \
+  -e DISTRIBUTION_INTEGRATION_ORIGIN=http://127.0.0.1:14413 \
+  frontend-distribution-http-check \
+  npm run test:ci -- --include=src/app/distribution-api.http.integration.ts
+```
+
+With locked host dependencies, the equivalent command is `DISTRIBUTION_INTEGRATION_ORIGIN=http://127.0.0.1:14413 npm run test:ci -- --include=src/app/distribution-api.http.integration.ts`. The origin must be an explicit loopback HTTP origin without credentials, path, query, or fragment.
+
+The runner uses Angular's real `HttpClient` fetch transport and public HTTP endpoints. It creates retained synthetic product, order, and distribution fixtures; verifies create, the `pending` to `in_transit` transition, persisted GET, public collection snapshots, and absent-ID GET/PATCH `404` rejection without a success emission or collection change. It prints fixture IDs, response statuses, snapshots, counts, and UTC. It neither starts nor stops Docker resources and never deletes data. Use only a synthetic, task-owned backend database, not a shared or production environment.
+
+This check does not prove browser or UI routing, proxy behavior, frontend-to-AI flow, inventory movement, indicators, or business acceptance.
+
 ## Checks
 
 Run the complete, immutable check container before opening a PR:
@@ -108,7 +130,11 @@ Run the complete, immutable check container before opening a PR:
 COMPOSE_DISABLE_ENV_FILE=1 docker compose -f compose.yaml run --build --rm --no-deps frontend-check
 ```
 
-`frontend-check` runs linting, TypeScript checks, Angular unit tests, and a production build. It has no source mounts. The image uses `node:22.23.5-bookworm-slim`, npm `11.19.1`, and the committed lockfile.
+`frontend-check` runs linting, TypeScript checks, Angular unit tests, and a production build. It has no source mounts. The image uses `node:22.23.5-bookworm-slim`, npm `11.19.1`, and the committed lockfile. These unit/build checks, the standalone app-shell health check, and each opt-in real HTTP check are distinct evidence; none supplies missing browser or full three-service integration coverage.
+
+## Optional multi-repository local QA
+
+For an optional three-repository stack, use the backend-owned canonical guide at <https://github.com/statick88/backend/blob/dev/docs/local-qa.md>. It requires that the documented `dev` branch and guide have been published; until then, use this README's standalone workflow and do not replace it with an unrelated feature branch. The backend owner owns PostgreSQL and backend integration setup; this frontend README intentionally adds no command that starts that environment.
 
 ## Pull requests and CI
 

@@ -4,5 +4,5 @@
     "outDir": "./out-tsc/spec",
     "types": ["vitest/globals"]
   },
-  "include": ["src/**/*.spec.ts", "src/**/*.d.ts", "src/app/products-api.http.integration.ts"]
+  "include": ["src/**/*.spec.ts", "src/**/*.d.ts", "src/app/products-api.http.integration.ts", "src/app/distribution-api.http.integration.ts"]
 }
