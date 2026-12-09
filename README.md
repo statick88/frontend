@@ -2,6 +2,10 @@
 
 This is the Angular frontend for Proyecto Integrador. It renders approved-indicator display states (available, empty, incomplete, and unavailable origin), supply-recommendation states, and distribution tracking backed by approved relative API contracts. It does not calculate business metrics or generate recommendations. Docker Compose supplies both local development and the same containerized checks used by CI.
 
+## Public navigation
+
+The application shell provides public routes `/dashboard`, `/recommendations`, and `/distribution`. The root path redirects to `/dashboard`. Unknown or unavailable paths show an explicit page-not-found state with a link back to the dashboard; they do not render another public view.
+
 ## Distribution API
 
 Distribution tracking calls the same-origin relative paths under `/api/distributions`:
