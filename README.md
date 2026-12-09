@@ -6,6 +6,12 @@ This is the Angular frontend for Proyecto Integrador. It renders approved-indica
 
 The application shell provides public routes `/dashboard`, `/recommendations`, and `/distribution`. The root path redirects to `/dashboard`. Unknown or unavailable paths show an explicit page-not-found state with a link back to the dashboard; they do not render another public view.
 
+## Dashboard presentation states
+
+For issue #24, the existing dashboard accepts parent-provided `indicators`, `error`, and an optional `loading` input (default `false`). An origin error takes precedence over loading; loading hides previous indicators and the empty message, announces progress, and sets `aria-busy`. Once loading ends, the dashboard displays the supplied indicators or the empty state. Existing incomplete-data rendering remains unchanged.
+
+These are presentation states, not a new summary API or a live data integration. The public route has no dashboard data loader; its parent must supply the inputs when an approved integration is available. Issue #12's approved-summary integration is not claimed complete by this change.
+
 ## Distribution API
 
 Distribution tracking calls the same-origin relative paths under `/api/distributions`:
