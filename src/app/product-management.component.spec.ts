@@ -62,7 +62,43 @@ describe('ProductManagementComponent', () => {
     expect((fixture.nativeElement.querySelector(`[data-product-summary="${product.id}"]`) as HTMLElement).textContent).toContain(updated.category);
   });
 
-  it('preserves the displayed product and reports a rejected edit', () => {
+  it('shows a name validation error without losing a valid category draft', () => {
+    fixture = TestBed.createComponent(ProductManagementComponent);
+    fixture.detectChanges();
+
+    const name = fixture.nativeElement.querySelector(`#product-name-${product.id}`) as HTMLInputElement;
+    const category = fixture.nativeElement.querySelector(`#product-category-${product.id}`) as HTMLInputElement;
+    name.value = '   ';
+    name.dispatchEvent(new Event('input'));
+    category.value = 'Valid category draft';
+    category.dispatchEvent(new Event('input'));
+    (fixture.nativeElement.querySelector(`button[data-product-id="${product.id}"]`) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(api.update).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Name is required.');
+    expect(category.value).toBe('Valid category draft');
+  });
+
+  it('shows a category validation error without losing a valid name draft', () => {
+    fixture = TestBed.createComponent(ProductManagementComponent);
+    fixture.detectChanges();
+
+    const name = fixture.nativeElement.querySelector(`#product-name-${product.id}`) as HTMLInputElement;
+    const category = fixture.nativeElement.querySelector(`#product-category-${product.id}`) as HTMLInputElement;
+    name.value = 'Valid name draft';
+    name.dispatchEvent(new Event('input'));
+    category.value = ' Category with spaces ';
+    category.dispatchEvent(new Event('input'));
+    (fixture.nativeElement.querySelector(`button[data-product-id="${product.id}"]`) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(api.update).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Category must not include leading or trailing whitespace.');
+    expect(name.value).toBe('Valid name draft');
+  });
+
+  it('preserves the displayed product and field drafts after a rejected edit', () => {
     api.update.mockReturnValue(throwError(() => ({ status: 400 })));
     fixture = TestBed.createComponent(ProductManagementComponent);
     fixture.detectChanges();
@@ -75,6 +111,7 @@ describe('ProductManagementComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain('The product update was rejected.');
     expect((fixture.nativeElement.querySelector(`[data-product-summary="${product.id}"]`) as HTMLElement).textContent).toContain(product.name);
+    expect(name.value).toBe('Rejected product');
   });
 });
 
