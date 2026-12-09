@@ -4,7 +4,7 @@ This is the Angular frontend for Proyecto Integrador. It renders approved-indica
 
 ## Public navigation
 
-The application shell provides public routes `/dashboard`, `/recommendations`, and `/distribution`. The root path redirects to `/dashboard`. Unknown or unavailable paths show an explicit page-not-found state with a link back to the dashboard; they do not render another public view.
+The application shell provides public routes `/dashboard`, `/recommendations`, `/distribution`, and `/products`. The root path redirects to `/dashboard`. Unknown or unavailable paths show an explicit page-not-found state with a link back to the dashboard; they do not render another public view.
 
 ## Dashboard presentation states
 
@@ -21,6 +21,12 @@ Distribution tracking calls the same-origin relative paths under `/api/distribut
 - `PATCH /api/distributions/:id` with `{ "status": "in_transit" | "delivered" }`.
 
 The UI renders only the next forward state and distinguishes loading, empty results, rejected operations, missing distributions, and unavailable or malformed API responses.
+
+## Products
+
+The public `/products` route lists products from the approved same-origin `GET /api/products` contract and allows editing their name and category with `PATCH /api/products/:id`. The UI replaces a product only after a successful response; a rejected update leaves the displayed product unchanged and reports the rejection.
+
+The typed boundary validates response shape, UUID identity, and required trimmed `name` (160 code points) and `category` (80 code points), while preserving HTTP rejection statuses for the UI. Before sending a PATCH, the form presents field-specific validation messages and preserves valid drafts; a rejected API response leaves both the displayed product and entered drafts unchanged. It accepts a PATCH payload with a changed name, changed category, or both. It deliberately adds no product creation, deletion, stock, SKU, pricing, authentication, or proxy behavior.
 
 ## Recommendations API
 
@@ -81,6 +87,24 @@ The container port remains `4200`; this example is available at http://127.0.0.1
 ```bash
 docker compose -p frontend-my-change down --remove-orphans
 ```
+
+## Products HTTP integration check
+
+This opt-in check creates and retains a synthetic fixture in an isolated backend and PostgreSQL database. It invokes the actual `ProductsApiService.update` with an uppercase UUID, checks its returned product, and verifies persistence through public GET. Normal `*.spec.ts` discovery does not run it.
+
+Start your own backend using its versioned Compose file (verified API baseline: backend commit `6e4e7c01060505a3d393434cc95fd79351350fe2`). Use a free loopback port; `14403` below is an example, not a shared QA endpoint. On Linux, build the existing check image and let its test process reach that loopback port:
+
+```bash
+docker build --target check --tag frontend-products-http-check .
+docker run --rm --network host \
+  -e PRODUCTS_API_INTEGRATION_ORIGIN=http://127.0.0.1:14403 \
+  frontend-products-http-check \
+  npm run test:ci -- --include=src/app/products-api.http.integration.ts
+```
+
+With the locked host dependencies installed, the equivalent command is `PRODUCTS_API_INTEGRATION_ORIGIN=http://127.0.0.1:14403 npm run test:ci -- --include=src/app/products-api.http.integration.ts`.
+
+The test rejects unset, non-loopback, credentialed or path-qualified origins. It uses real `fetch` and Angular `HttpClient`, reports POST/PATCH/GET statuses and the retained fixture UUID, and never deletes data. Use only a synthetic, task-owned database, not a shared or production backend. This API check does not validate browser UI flows.
 
 ## Checks
 
