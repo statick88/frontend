@@ -57,6 +57,30 @@ describe('ProductsApiService', () => {
     expect(receivedCategory).toBe('Updated category');
   });
 
+  it('accepts a valid-shaped PATCH response whose UUID differs only by case', () => {
+    const requestedId = '1A18D6AF-2ED4-4FED-9C93-B9DCEC9EC8DF';
+    const returnedProduct = {
+      id: '1a18d6af-2ed4-4fed-9c93-b9dcec9ec8df',
+      name: 'Updated product',
+      category: product.category,
+    };
+    let receivedProduct: typeof returnedProduct | undefined;
+    let receivedError: unknown;
+    service.update(requestedId, { name: returnedProduct.name }).subscribe({
+      next: (updated) => (receivedProduct = updated),
+      error: (error: unknown) => (receivedError = error),
+    });
+
+    const request = http.expectOne(`/api/products/${requestedId}`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ name: returnedProduct.name });
+    request.flush(returnedProduct);
+
+    expect(receivedProduct).toEqual(returnedProduct);
+    expect(receivedProduct?.id).toBe(returnedProduct.id);
+    expect(receivedError).toBeUndefined();
+  });
+
   it('rejects a valid-shaped PATCH response whose immutable identity differs from the requested product', () => {
     let receivedError: unknown;
     service.update(product.id, { name: product.name, category: product.category }).subscribe({

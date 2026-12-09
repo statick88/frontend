@@ -58,7 +58,7 @@ function parseProduct(value: unknown): Product {
 
 function parseUpdatedProduct(requestedId: string, value: unknown): Product {
   const product = parseProduct(value);
-  if (product.id !== requestedId) {
+  if (product.id.toLowerCase() !== requestedId.toLowerCase()) {
     throw new ProductContractError('The updated product response does not match the requested product.');
   }
   return product;

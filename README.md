@@ -82,6 +82,24 @@ The container port remains `4200`; this example is available at http://127.0.0.1
 docker compose -p frontend-my-change down --remove-orphans
 ```
 
+## Products HTTP integration check
+
+This opt-in check creates and retains a synthetic fixture in an isolated backend and PostgreSQL database. It invokes the actual `ProductsApiService.update` with an uppercase UUID, checks its returned product, and verifies persistence through public GET. Normal `*.spec.ts` discovery does not run it.
+
+Start your own backend using its versioned Compose file (verified API baseline: backend commit `6e4e7c01060505a3d393434cc95fd79351350fe2`). Use a free loopback port; `14403` below is an example, not a shared QA endpoint. On Linux, build the existing check image and let its test process reach that loopback port:
+
+```bash
+docker build --target check --tag frontend-products-http-check .
+docker run --rm --network host \
+  -e PRODUCTS_API_INTEGRATION_ORIGIN=http://127.0.0.1:14403 \
+  frontend-products-http-check \
+  npm run test:ci -- --include=src/app/products-api.http.integration.ts
+```
+
+With the locked host dependencies installed, the equivalent command is `PRODUCTS_API_INTEGRATION_ORIGIN=http://127.0.0.1:14403 npm run test:ci -- --include=src/app/products-api.http.integration.ts`.
+
+The test rejects unset, non-loopback, credentialed or path-qualified origins. It uses real `fetch` and Angular `HttpClient`, reports POST/PATCH/GET statuses and the retained fixture UUID, and never deletes data. Use only a synthetic, task-owned database, not a shared or production backend. This API check does not validate browser UI flows.
+
 ## Checks
 
 Run the complete, immutable check container before opening a PR:
