@@ -4,7 +4,7 @@ This is the Angular frontend for Proyecto Integrador. It renders approved-indica
 
 ## Public navigation
 
-The application shell provides public routes `/dashboard`, `/recommendations`, and `/distribution`. The root path redirects to `/dashboard`. Unknown or unavailable paths show an explicit page-not-found state with a link back to the dashboard; they do not render another public view.
+The application shell provides public routes `/dashboard`, `/recommendations`, `/distribution`, and `/products`. The root path redirects to `/dashboard`. Unknown or unavailable paths show an explicit page-not-found state with a link back to the dashboard; they do not render another public view.
 
 ## Distribution API
 
@@ -15,6 +15,12 @@ Distribution tracking calls the same-origin relative paths under `/api/distribut
 - `PATCH /api/distributions/:id` with `{ "status": "in_transit" | "delivered" }`.
 
 The UI renders only the next forward state and distinguishes loading, empty results, rejected operations, missing distributions, and unavailable or malformed API responses.
+
+## Products
+
+The public `/products` route lists products from the approved same-origin `GET /api/products` contract and allows editing their name and category with `PATCH /api/products/:id`. The UI replaces a product only after a successful response; a rejected update leaves the displayed product unchanged and reports the rejection.
+
+The typed boundary validates response shape, UUID identity, and required trimmed `name` (160 code points) and `category` (80 code points), while preserving HTTP rejection statuses for the UI. It accepts a PATCH payload with a changed name, changed category, or both. It deliberately adds no product creation, deletion, stock, SKU, pricing, authentication, or proxy behavior.
 
 ## Recommendations API
 
