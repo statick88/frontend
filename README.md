@@ -115,3 +115,16 @@ COMPOSE_DISABLE_ENV_FILE=1 docker compose -f compose.yaml run --build --rm --no-
 Push your branch to your fork, open a PR against upstream `main`, and link its issue in [Proyecto Integrador project 9](https://github.com/users/statick88/projects/9). Fork contributors need permission to open PRs; private-fork access is governed by the upstream repository's settings.
 
 The workflow is defined for pull requests, pushes to `main`, and manual dispatch. It validates Compose, runs the complete check container, boots the frontend with a bounded wait, checks the HTTP Angular app-shell marker, captures bounded logs on runtime failure, and always stops its own Compose project. CI is not active remotely until this workflow is published. Required merge checks and branch rules remain separate repository settings. As the sole maintainer, you do not need to obtain independent review to use this local workflow.
+
+## Render CD activation
+
+After this workflow is published and merged, a successful push to `main` in `statick88/frontend` requests the scoped Render service deploy using the exact pushed commit SHA. Pull requests and manual runs never request deployment. The request being accepted or queued does **not** prove the deployment is live; this workflow does not wait or poll for it. Existing SPA rewrite and API-routing limits are unchanged.
+
+Before activation, a human must copy the Render service deploy hook directly into the GitHub repository secret named `RENDER_DEPLOY_HOOK_URL`; never paste that URL to an agent. In Render, turn auto-deploy **Off** when activating this Actions-based trigger, but do not change the remote setting before the workflow is published and ready. The hook is intentionally scoped to this visual demo service, not an account-wide API key.
+
+Run the local CD contract checks without credentials or network access:
+
+```bash
+python3 tests/test_render_cd.py
+bash -n scripts/deploy-render.sh
+```
