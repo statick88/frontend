@@ -7,8 +7,8 @@ Keep existing CI and application behavior intact; credentials stay human-managed
 2. S2: "Demo visual gratuita (recomendado)"
 
 ## Tasks
-- T1 [S1,S2] done — route: bounded writer (context backstop), CI-gated main deployment trigger implemented with tests/docs; parent spot-check passed 10 tests, bash syntax and diff checks; Risk: item 5 (CI/delivery); commit: pending.
-- T2 [S1,S2] done — route: parent plus independent verifier of NEW workflow change; focused 10 tests and full container gate passed (45 Angular tests, lint/types/build), no code blockers; Risk: item 5; commit: pending.
+- T1 [S1,S2] done — route: bounded writer (context backstop), CI-gated main deployment trigger implemented with tests/docs; parent spot-check passed 10 tests, bash syntax and diff checks; Risk: item 5 (CI/delivery); commit: 464b5cf6e584a4a93d4681b15b6d1208a3c9b084.
+- T2 [S1,S2] done — route: parent plus independent verifier of NEW workflow change; focused 10 tests and full container gate passed (45 Angular tests, lint/types/build), no code blockers; Risk: item 5; commit: 464b5cf6e584a4a93d4681b15b6d1208a3c9b084.
 - T3 [S1,S2] blocked — route: human activation, waiting for human-managed GitHub secret and publication/activation decision; do not read credentials or trigger a demonstration deployment; commit: not applicable.
 
 ## Log
