@@ -23,6 +23,7 @@ class RenderCdWorkflowTest(unittest.TestCase):
         self.assertIn("  pull_request:\n", workflow)
         self.assertIn("  push:\n    branches: [main]\n", workflow)
         self.assertIn("  workflow_dispatch:\n", workflow)
+        self.assertIn("permissions:\n  contents: read\n", workflow)
         self.assertIn("  check:\n", workflow)
         self.assertIn("  runtime:\n", workflow)
         self.assertIn("COMPOSE_DISABLE_ENV_FILE=1 docker compose -f compose.yaml run --build --rm --no-deps frontend-check", workflow)
@@ -30,6 +31,13 @@ class RenderCdWorkflowTest(unittest.TestCase):
         self.assertIn("if: always()\n        run: COMPOSE_DISABLE_ENV_FILE=1 docker compose -f compose.yaml -p \"$COMPOSE_PROJECT\" down --remove-orphans", workflow)
         self.assertIn("actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09", workflow)
         self.assertIn("persist-credentials: false", workflow)
+        self.assertIn("group: frontend-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}", workflow)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", workflow)
+        self.assertIn("shellcheck scripts/deploy-render.sh", workflow)
+        self.assertLess(
+            workflow.index("shellcheck scripts/deploy-render.sh"),
+            workflow.index("python3 tests/test_render_cd.py"),
+        )
         deploy = workflow.split("  deploy:\n", 1)[1]
         self.assertTrue(deploy.startswith("    needs: [check, runtime]\n"))
         self.assertIn(
@@ -38,6 +46,8 @@ class RenderCdWorkflowTest(unittest.TestCase):
         )
         self.assertNotIn("always()", deploy)
         self.assertIn("RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}", deploy)
+        self.assertEqual(workflow.count("GH_TOKEN: ${{ github.token }}"), 1)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", deploy)
         self.assertIn("GITHUB_SHA: ${{ github.sha }}", deploy)
         self.assertIn("bash scripts/deploy-render.sh", deploy)
         self.assertIn("python3 tests/test_render_cd.py", workflow)
@@ -53,6 +63,25 @@ class RenderDeployScriptTest(unittest.TestCase):
         self.addCleanup(self.tempdir.cleanup)
         self.temp = pathlib.Path(self.tempdir.name)
         self.requests = self.temp / "requests.jsonl"
+        self.github_calls = self.temp / "github-calls.jsonl"
+        fake_gh = self.temp / "gh"
+        fake_gh.write_text(
+            textwrap.dedent(
+                """\
+                #!/usr/bin/env python3
+                import json
+                import os
+                import pathlib
+                import sys
+
+                pathlib.Path(os.environ["FAKE_GH_LOG"]).open("a").write(json.dumps(sys.argv[1:]) + "\\n")
+                sys.stderr.write(os.environ.get("FAKE_GH_STDERR", ""))
+                sys.stdout.write(os.environ.get("FAKE_GH_STDOUT", ""))
+                raise SystemExit(int(os.environ.get("FAKE_GH_EXIT", "0")))
+                """
+            )
+        )
+        fake_gh.chmod(0o755)
         fake_curl = self.temp / "curl"
         fake_curl.write_text(
             textwrap.dedent(
@@ -72,13 +101,28 @@ class RenderDeployScriptTest(unittest.TestCase):
         )
         fake_curl.chmod(0o755)
 
-    def run_script(self, hook: str | None = HOOK, sha: str | None = SHA, **curl: str) -> subprocess.CompletedProcess[str]:
-        if self.requests.exists():
-            self.requests.unlink()
+    def run_script(
+        self,
+        hook: str | None = HOOK,
+        sha: str | None = SHA,
+        *,
+        gh_stdout: str = SHA,
+        gh_stderr: str = "",
+        gh_exit: str = "0",
+        **curl: str,
+    ) -> subprocess.CompletedProcess[str]:
+        for log in (self.requests, self.github_calls):
+            if log.exists():
+                log.unlink()
         environment = os.environ | {
             "PATH": f"{self.temp}{os.pathsep}{os.environ['PATH']}",
             "FAKE_CURL_LOG": str(self.requests),
             "FAKE_CURL_STDOUT": curl.get("stdout", "200"),
+            "FAKE_GH_LOG": str(self.github_calls),
+            "FAKE_GH_STDOUT": gh_stdout,
+            "FAKE_GH_STDERR": gh_stderr,
+            "FAKE_GH_EXIT": gh_exit,
+            "GH_TOKEN": "unmistakably-fake-gh-token",
             "FAKE_CURL_STDERR": curl.get("stderr", ""),
             "FAKE_CURL_EXIT": curl.get("exit", "0"),
         }
@@ -99,11 +143,17 @@ class RenderDeployScriptTest(unittest.TestCase):
             return []
         return [json.loads(line) for line in self.requests.read_text().splitlines()]
 
+    def recorded_github_calls(self) -> list[list[str]]:
+        if not self.github_calls.exists():
+            return []
+        return [json.loads(line) for line in self.github_calls.read_text().splitlines()]
+
     def assert_rejected_without_request(self, result: subprocess.CompletedProcess[str]) -> None:
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "")
         self.assertEqual(result.stderr, "Render deploy request was not accepted.\n")
         self.assertEqual(self.recorded_requests(), [])
+        self.assertEqual(self.recorded_github_calls(), [])
 
     def test_200_starts_deploy_with_post_and_exact_ref(self) -> None:
         result = self.run_script(stdout="200")
@@ -121,6 +171,10 @@ class RenderDeployScriptTest(unittest.TestCase):
         self.assertNotIn("--data-urlencode", request[0])
         self.assertNotIn("--data", request[0])
         self.assertEqual(request[0][-1], f"{HOOK}&ref={SHA}")
+        self.assertEqual(
+            self.recorded_github_calls(),
+            [["api", "--hostname", "github.com", "repos/statick88/frontend/git/ref/heads/main", "--jq", ".object.sha"]],
+        )
 
     def test_202_queues_deploy(self) -> None:
         result = self.run_script(stdout="202")
@@ -132,6 +186,31 @@ class RenderDeployScriptTest(unittest.TestCase):
         )
         self.assertEqual(result.stderr, "")
         self.assertEqual(len(self.recorded_requests()), 1)
+        self.assertEqual(len(self.recorded_github_calls()), 1)
+
+    def test_stale_main_skips_render_request(self) -> None:
+        result = self.run_script(gh_stdout="b" * 40)
+
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "Render deploy request skipped: main has advanced.\n")
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(self.recorded_requests(), [])
+        self.assertEqual(len(self.recorded_github_calls()), 1)
+
+    def test_github_metadata_failure_or_malformed_sha_rejects_without_render_request(self) -> None:
+        secret_canary = "github-metadata-secret-canary"
+        for gh_stdout, gh_stderr, gh_exit in (
+            ("", secret_canary, "1"),
+            ("not-a-commit", secret_canary, "0"),
+        ):
+            with self.subTest(gh_stdout=gh_stdout, gh_exit=gh_exit):
+                result = self.run_script(gh_stdout=gh_stdout, gh_stderr=gh_stderr, gh_exit=gh_exit)
+                self.assertNotIn(secret_canary, result.stdout + result.stderr)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+                self.assertEqual(result.stderr, "Render deploy request was not accepted.\n")
+                self.assertEqual(self.recorded_requests(), [])
+                self.assertEqual(len(self.recorded_github_calls()), 1)
 
     def test_missing_hook_is_rejected_without_request(self) -> None:
         self.assert_rejected_without_request(self.run_script(hook=None))

@@ -22,6 +22,19 @@ if [[ ! "$commit_sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
   reject
 fi
 
+if ! current_main_sha="$(gh api --hostname github.com repos/statick88/frontend/git/ref/heads/main --jq .object.sha 2>/dev/null)"; then
+  reject
+fi
+
+if [[ ! "$current_main_sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
+  reject
+fi
+
+if [[ "${current_main_sha,,}" != "${commit_sha,,}" ]]; then
+  printf '%s\n' 'Render deploy request skipped: main has advanced.'
+  exit 0
+fi
+
 request_url="${hook_url}&ref=${commit_sha}"
 
 if ! status="$(curl --request POST --silent --fail --output /dev/null --write-out '%{http_code}' \
