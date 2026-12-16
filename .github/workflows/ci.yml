@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -25,6 +25,10 @@ jobs:
         run: COMPOSE_DISABLE_ENV_FILE=1 docker compose -f compose.yaml config --quiet
       - name: Verify development Compose contract
         run: python3 tests/test_compose_contract.py
+      - name: Check Render deploy script
+        run: shellcheck scripts/deploy-render.sh
+      - name: Verify Render CD contract
+        run: python3 tests/test_render_cd.py
       - name: Run containerized checks
         run: COMPOSE_DISABLE_ENV_FILE=1 docker compose -f compose.yaml run --build --rm --no-deps frontend-check
 
@@ -50,3 +54,19 @@ jobs:
       - name: Stop frontend
         if: always()
         run: COMPOSE_DISABLE_ENV_FILE=1 docker compose -f compose.yaml -p "$COMPOSE_PROJECT" down --remove-orphans
+
+  deploy:
+    needs: [check, runtime]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'statick88/frontend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Request Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: bash scripts/deploy-render.sh
